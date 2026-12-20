@@ -7,7 +7,7 @@
     <meta name="keywords" content="pramod mahajan, portfolio, pramod, full stack dev, personal portfolio, portfolio design, portfolio website, personal portfolio" />
     <meta name="description" content="Welcome to Pramod's Portfolio. Full-Stack Web Developer and Student" />
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="./asset/css/style.css?v=8">
+    <link rel="stylesheet" href="./asset/css/style.css?v=10">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" integrity="sha512-iBBXm8fW90+nuLcSKlbmrPcLa0OT92xO1BIsZ+ywDWZCvqsWgccV3gFoRBv0z+8dLJgyAHIhR35VZc2oM/gI1w==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <!-- Favicon -->
@@ -888,6 +888,32 @@
 
   </div>
 
+  <!-- Real Google Skills Badges Gallery -->
+  <div class="arcade-badges-section" id="arcade-badges">
+    <div class="arcade-badges-header">
+      <div>
+        <h3><i class="fas fa-award"></i> Earned Google Skills Badges</h3>
+        <p class="arcade-badges-sub">Live badges synced from both Google Cloud Skills public profiles — click any badge to verify</p>
+      </div>
+      <span class="badges-total-label" id="badgesTotalLabel">215 Badges</span>
+    </div>
+
+    <div class="arcade-badges-controls">
+      <div class="arcade-filter-tabs" role="tablist" aria-label="Filter badges by season">
+        <button class="arcade-filter-tab" data-season="1" type="button">Season 1 <span class="tab-count" id="countS1">95</span></button>
+        <button class="arcade-filter-tab active" data-season="2" type="button">Season 2 <span class="tab-count" id="countS2">120</span></button>
+      </div>
+    </div>
+
+    <div class="arcade-badges-grid" id="arcadeBadgesGrid">
+      <div class="badges-loading">Loading verified badges...</div>
+    </div>
+
+    <div class="arcade-badges-footer" id="arcadeBadgesFooter">
+      <button type="button" class="arcade-load-btn" id="showAllBadgesBtn">Show More</button>
+    </div>
+  </div>
+
 </section>
 <!-- google cloud arcade section ends -->
 
@@ -1048,7 +1074,7 @@
 
 <!-- ==== ALL MAJOR JAVASCRIPT CDNS ENDS ==== -->
 
-<script src="./asset/js/script.js?v=2"></script>
+<script src="./asset/js/script.js?v=4"></script>
 
 <script>
   document.addEventListener('DOMContentLoaded', function() {
