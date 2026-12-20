@@ -2153,20 +2153,12 @@ form .button-area {
   padding: 5rem 9% 6rem;
 }
 .arcade-corner-logo {
-  position: absolute;
-  top: 2.6rem;
-  left: 4%;
+  position: static;
   height: 3.4rem;
   width: auto;
   object-fit: contain;
   display: block;
-}
-@media screen and (max-width: 960px) {
-  .arcade-corner-logo {
-    position: static;
-    height: 3rem;
-    margin: 0 auto 1.4rem;
-  }
+  margin: 0 auto 1.4rem;
 }
 .arcade .heading {
   color: #0f172a;
