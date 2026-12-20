@@ -92,18 +92,18 @@ document.addEventListener('visibilitychange',
     function () {
         if (document.visibilityState === "visible") {
             document.title = "Portfolio | Pramod Mahajan";
-            $("#favicon").attr("href", "assets/images/favicon.png");
+            $("#favicon").attr("href", "./asset/images/favicon.png");
         }
         else {
             document.title = "Come Back To Portfolio";
-            $("#favicon").attr("href", "assets/images/favhand.png");
+            $("#favicon").attr("href", "./asset/images/favicon.png");
         }
     });
 
 
 // <!-- typed js effect starts -->
 var typed = new Typed(".typing-text", {
-    strings: ["Data Science", "AI & Computer Vision", "Google Cloud", "frontend development", "cloud computing", "web development"],
+    strings: ["Java Fullstack Developer", "Cloud Computing", "Google Cloud", "Data Science", "AI & Computer Vision", "Cloud Engineering", "Frontend Development", "Web Development"],
     loop: true,
     typeSpeed: 50,
     backSpeed: 25,
