@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "framework": null,
+  "buildCommand": "mkdir -p dist && cp index.html dist/ && cp -r asset dist/",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/arcade-badges.js": {
+      "includeFiles": "asset/data/arcade-badges.json"
+    }
+  }
+}

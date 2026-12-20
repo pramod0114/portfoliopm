@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node --check server.js && node --check asset/js/app.js && node --check asset/js/script.js",
-    "lint": "node --check server.js && node --check asset/js/app.js && node --check asset/js/script.js"
+    "build": "node --check server.js && node --check lib/arcadeBadges.js && node --check api/arcade-badges.js && node --check asset/js/app.js && node --check asset/js/script.js",
+    "lint": "node --check server.js && node --check lib/arcadeBadges.js && node --check api/arcade-badges.js && node --check asset/js/app.js && node --check asset/js/script.js"
   },
   "dependencies": {
     "express": "^4.19.2"
