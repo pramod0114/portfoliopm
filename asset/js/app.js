@@ -1,5 +1,5 @@
-/* Orbital Data Rings Around Avatar + Ambient Star Dust Background */
-(function initOrbitalRings() {
+/* Upgraded Neural Network Background with Data Pulses */
+(function initNeuralNetwork() {
   const container = document.getElementById('particles-js');
   if (!container) return;
 
@@ -18,57 +18,58 @@
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
+  const PALETTE = [
+    { r: 56, g: 189, b: 248 },  // cyan-400
+    { r: 96, g: 165, b: 250 },  // blue-400
+    { r: 129, g: 140, b: 248 }, // indigo-400
+    { r: 168, g: 85, b: 247 },  // purple-500
+    { r: 236, g: 72, b: 153 }   // pink-500 (subtle accent)
+  ];
+
+  function pickColor() {
+    const roll = Math.random();
+    if (roll < 0.30) return PALETTE[0];
+    if (roll < 0.60) return PALETTE[1];
+    if (roll < 0.80) return PALETTE[2];
+    if (roll < 0.94) return PALETTE[3];
+    return PALETTE[4];
+  }
+
+  function rgba(c, a) {
+    return `rgba(${c.r}, ${c.g}, ${c.b}, ${a})`;
+  }
+
   let width = 0;
   let height = 0;
   let dpr = 1;
+  let linkDist = 150;
+  let mouseDist = 175;
+  let nodes = [];
+  let pulses = [];
+  let ripples = [];
   let rafId = null;
   let isVisible = true;
-  let time = 0;
+  let lastSpawnTime = 0;
+  let maxPulses = 18;
 
-  const pointerTarget = { x: 0, y: 0, active: false };
-  const pointerSmooth = { x: 0, y: 0 };
+  const pointer = { x: null, y: null, active: false };
 
-  let stars = [];
-  let waves = [];
-
-  // Ring definitions (multipliers relative to avatar radius)
-  const rings = [
-    { scale: 1.24, tilt: 1.0, rot: 0, dash: [], color: [56, 189, 248], alpha: 0.22, width: 1.1, speed: 0.14 },
-    { scale: 1.44, tilt: 1.0, rot: 0, dash: [10, 14], color: [96, 165, 250], alpha: 0.28, width: 1.3, speed: -0.18 },
-    { scale: 1.66, tilt: 0.42, rot: -0.34, dash: [], color: [168, 85, 247], alpha: 0.24, width: 1.25, speed: 0.22 },
-    { scale: 1.72, tilt: 0.42, rot: 0.42, dash: [6, 10], color: [236, 72, 153], alpha: 0.18, width: 1.1, speed: -0.16 },
-    { scale: 1.98, tilt: 1.0, rot: 0, dash: [2, 16], color: [129, 140, 248], alpha: 0.24, width: 1.6, speed: 0.08 }
-  ];
-
-  // Orbiting glowing nodes along those rings
-  const satellites = [
-    { ringIdx: 0, angle: 0.4, speed: 0.55, size: 3.0, color: [56, 189, 248], trail: 0.45 },
-    { ringIdx: 0, angle: 3.6, speed: 0.55, size: 2.2, color: [125, 211, 252], trail: 0.35 },
-    { ringIdx: 1, angle: 1.2, speed: -0.42, size: 3.4, color: [96, 165, 250], trail: 0.52 },
-    { ringIdx: 1, angle: 4.5, speed: -0.42, size: 2.6, color: [129, 140, 248], trail: 0.38 },
-    { ringIdx: 2, angle: 0.9, speed: 0.68, size: 3.2, color: [168, 85, 247], trail: 0.55 },
-    { ringIdx: 2, angle: 4.0, speed: 0.68, size: 2.4, color: [192, 132, 252], trail: 0.40 },
-    { ringIdx: 3, angle: 2.2, speed: -0.58, size: 2.8, color: [236, 72, 153], trail: 0.46 },
-    { ringIdx: 4, angle: 0.2, speed: 0.28, size: 2.6, color: [96, 165, 250], trail: 0.28 },
-    { ringIdx: 4, angle: 2.3, speed: 0.28, size: 2.2, color: [56, 189, 248], trail: 0.25 },
-    { ringIdx: 4, angle: 4.4, speed: 0.28, size: 2.5, color: [168, 85, 247], trail: 0.28 }
-  ];
-
-  function createStar() {
-    const roll = Math.random();
-    let color = '226, 232, 240';
-    if (roll > 0.72) color = '125, 211, 252';
-    else if (roll > 0.52) color = '196, 181, 253';
+  function createNode() {
+    const color = pickColor();
+    const isHub = Math.random() < 0.22;
+    const speed = isHub ? 0.22 + Math.random() * 0.2 : 0.3 + Math.random() * 0.35;
+    const angle = Math.random() * Math.PI * 2;
     return {
       x: Math.random() * width,
       y: Math.random() * height,
-      radius: 0.6 + Math.random() * 1.45,
-      vx: (Math.random() - 0.5) * 0.16,
-      vy: (Math.random() - 0.5) * 0.14 - 0.03,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      radius: isHub ? 2.6 + Math.random() * 1.3 : 1.5 + Math.random() * 1.1,
+      color,
       phase: Math.random() * Math.PI * 2,
-      phaseSpeed: 0.015 + Math.random() * 0.025,
-      baseAlpha: 0.2 + Math.random() * 0.52,
-      color
+      phaseSpeed: 0.015 + Math.random() * 0.02,
+      flare: 0,
+      isHub
     };
   }
 
@@ -82,187 +83,284 @@
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const targetStars = width < 640 ? 36 : 75;
-    if (stars.length === 0) {
-      stars = Array.from({ length: targetStars }, createStar);
-    } else if (stars.length < targetStars) {
-      for (let i = stars.length; i < targetStars; i++) stars.push(createStar());
-    } else if (stars.length > targetStars) {
-      stars.length = targetStars;
-    }
-    for (const s of stars) {
-      if (s.x > width) s.x = Math.random() * width;
-      if (s.y > height) s.y = Math.random() * height;
-    }
-  }
-
-  function getOrbitAnchor() {
-    const avatar = hero.querySelector('.avatar-wrapper');
-    if (avatar) {
-      const hRect = hero.getBoundingClientRect();
-      const aRect = avatar.getBoundingClientRect();
-      return {
-        cx: aRect.left - hRect.left + aRect.width * 0.5,
-        cy: aRect.top - hRect.top + aRect.height * 0.5,
-        baseR: aRect.width * 0.5
-      };
-    }
-    return {
-      cx: width * 0.72,
-      cy: height * 0.5,
-      baseR: Math.min(width, height) * 0.22
-    };
-  }
-
-  function drawStars() {
-    for (let i = 0; i < stars.length; i++) {
-      const s = stars[i];
-      if (!prefersReducedMotion) {
-        s.x += s.vx;
-        s.y += s.vy;
-        s.phase += s.phaseSpeed;
-        if (s.x < -4) s.x = width + 4;
-        else if (s.x > width + 4) s.x = -4;
-        if (s.y < -4) s.y = height + 4;
-        else if (s.y > height + 4) s.y = -4;
-      }
-
-      const twinkle = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(s.phase));
-      const alpha = s.baseAlpha * twinkle;
-
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${s.color}, ${alpha})`;
-      ctx.fill();
-    }
-  }
-
-  function drawOrbitAura(cx, cy, baseR) {
-    const outerR = baseR * 2.25;
-    const aura = ctx.createRadialGradient(cx, cy, baseR * 0.8, cx, cy, outerR);
-    aura.addColorStop(0, 'rgba(56, 189, 248, 0.20)');
-    aura.addColorStop(0.45, 'rgba(99, 102, 241, 0.11)');
-    aura.addColorStop(0.78, 'rgba(168, 85, 247, 0.05)');
-    aura.addColorStop(1, 'rgba(15, 23, 42, 0)');
-
-    ctx.fillStyle = aura;
-    ctx.beginPath();
-    ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  function drawOrbitalSystem(cx, cy, baseR) {
     const isMobile = width < 640;
-    const scaleBoost = isMobile ? 0.96 : 1.0;
+    const targetCount = isMobile
+      ? Math.max(24, Math.min(34, Math.round((width * height) / 14000)))
+      : Math.max(48, Math.min(78, Math.round((width * height) / 16500)));
 
-    // Draw rings with subtle cursor parallax
-    for (let i = 0; i < rings.length; i++) {
-      const r = rings[i];
-      const rx = baseR * r.scale * scaleBoost;
-      const ry = rx * r.tilt;
-      const parFactor = (i + 1) * 2.6;
-      const ox = cx + pointerSmooth.x * parFactor;
-      const oy = cy + pointerSmooth.y * parFactor;
+    linkDist = isMobile ? 115 : Math.min(170, Math.max(135, width * 0.12));
+    mouseDist = isMobile ? 120 : 185;
+    maxPulses = isMobile ? 10 : 20;
 
-      ctx.save();
-      ctx.translate(ox, oy);
-      ctx.rotate(r.rot + (r.tilt === 1 ? time * r.speed : Math.sin(time * 0.25 + i) * 0.05));
-      if (r.dash.length) ctx.setLineDash(r.dash);
-      ctx.strokeStyle = `rgba(${r.color[0]}, ${r.color[1]}, ${r.color[2]}, ${r.alpha})`;
-      ctx.lineWidth = r.width;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
+    if (nodes.length === 0) {
+      nodes = Array.from({ length: targetCount }, createNode);
+    } else if (nodes.length < targetCount) {
+      for (let i = nodes.length; i < targetCount; i++) nodes.push(createNode());
+    } else if (nodes.length > targetCount) {
+      nodes.length = targetCount;
     }
 
-    // Draw orbiting satellites & glowing comet trails
-    for (let i = 0; i < satellites.length; i++) {
-      const sat = satellites[i];
-      const r = rings[sat.ringIdx];
-      const rx = baseR * r.scale * scaleBoost;
-      const ry = rx * r.tilt;
-      const parFactor = (sat.ringIdx + 1) * 2.6;
-      const ox = cx + pointerSmooth.x * parFactor;
-      const oy = cy + pointerSmooth.y * parFactor;
-      const rot = r.rot + (r.tilt === 1 ? time * r.speed : Math.sin(time * 0.25 + sat.ringIdx) * 0.05);
-      const angle = sat.angle + time * sat.speed;
-      const dir = sat.speed >= 0 ? -1 : 1;
+    for (const node of nodes) {
+      if (node.x > width) node.x = Math.random() * width;
+      if (node.y > height) node.y = Math.random() * height;
+    }
+    pulses = pulses.filter((p) => p.from < nodes.length && p.to < nodes.length);
+  }
 
-      ctx.save();
-      ctx.translate(ox, oy);
-      ctx.rotate(rot);
+  function getNeighbors(index) {
+    const a = nodes[index];
+    const maxSq = linkDist * linkDist;
+    const neighbors = [];
+    for (let i = 0; i < nodes.length; i++) {
+      if (i === index) continue;
+      const b = nodes[i];
+      const dx = a.x - b.x;
+      const dy = a.y - b.y;
+      if (dx * dx + dy * dy < maxSq) neighbors.push(i);
+    }
+    return neighbors;
+  }
 
-      // Fading arc trail
-      const segs = 14;
-      for (let s = 0; s < segs; s++) {
-        const a0 = angle + dir * (s / segs) * sat.trail;
-        const a1 = angle + dir * ((s + 1) / segs) * sat.trail;
-        const t = 1 - s / segs;
-        ctx.strokeStyle = `rgba(${sat.color[0]}, ${sat.color[1]}, ${sat.color[2]}, ${t * 0.65})`;
-        ctx.lineWidth = Math.max(0.8, sat.size * 0.85 * t);
-        ctx.lineCap = 'round';
+  function spawnPulse(fromIdx, toIdx) {
+    if (pulses.length >= maxPulses || nodes.length < 2) return;
+    let from = fromIdx;
+    let to = toIdx;
+
+    if (from === undefined || to === undefined) {
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const candidate = Math.floor(Math.random() * nodes.length);
+        const neighbors = getNeighbors(candidate);
+        if (neighbors.length > 0) {
+          from = candidate;
+          to = neighbors[Math.floor(Math.random() * neighbors.length)];
+          break;
+        }
+      }
+    }
+
+    if (from === undefined || to === undefined) return;
+    pulses.push({
+      from,
+      to,
+      t: 0,
+      speed: 0.011 + Math.random() * 0.011,
+      color: nodes[from].color,
+      hops: 0
+    });
+    nodes[from].flare = Math.max(nodes[from].flare, 0.55);
+  }
+
+  function drawConnections() {
+    const maxSq = linkDist * linkDist;
+
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j];
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const dSq = dx * dx + dy * dy;
+        if (dSq >= maxSq) continue;
+
+        const strength = 1 - Math.sqrt(dSq) / linkDist;
+        const alpha = strength * 0.34;
+        const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+        grad.addColorStop(0, rgba(a.color, alpha));
+        grad.addColorStop(1, rgba(b.color, alpha));
+
         ctx.beginPath();
-        ctx.moveTo(Math.cos(a0) * rx, Math.sin(a0) * ry);
-        ctx.lineTo(Math.cos(a1) * rx, Math.sin(a1) * ry);
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = strength * 1.15 + 0.35;
         ctx.stroke();
       }
+    }
 
-      // Glowing head dot
-      const sx = Math.cos(angle) * rx;
-      const sy = Math.sin(angle) * ry;
-      const glowR = sat.size * 4.5;
-      const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, glowR);
-      glow.addColorStop(0, 'rgba(240, 249, 255, 0.96)');
-      glow.addColorStop(0.35, `rgba(${sat.color[0]}, ${sat.color[1]}, ${sat.color[2]}, 0.65)`);
-      glow.addColorStop(1, `rgba(${sat.color[0]}, ${sat.color[1]}, ${sat.color[2]}, 0)`);
+    if (pointer.active && pointer.x !== null && pointer.y !== null) {
+      const mSq = mouseDist * mouseDist;
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        const dx = n.x - pointer.x;
+        const dy = n.y - pointer.y;
+        const dSq = dx * dx + dy * dy;
+        if (dSq >= mSq) continue;
 
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(sx, sy, glowR, 0, Math.PI * 2);
-      ctx.fill();
+        const strength = 1 - Math.sqrt(dSq) / mouseDist;
+        const grad = ctx.createLinearGradient(n.x, n.y, pointer.x, pointer.y);
+        grad.addColorStop(0, rgba(n.color, strength * 0.55));
+        grad.addColorStop(1, `rgba(186, 230, 253, ${strength * 0.2})`);
 
-      ctx.fillStyle = 'rgba(248, 250, 252, 0.95)';
-      ctx.beginPath();
-      ctx.arc(sx, sy, sat.size * 0.68, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.restore();
+        ctx.beginPath();
+        ctx.moveTo(n.x, n.y);
+        ctx.lineTo(pointer.x, pointer.y);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = strength * 1.2 + 0.4;
+        ctx.stroke();
+      }
     }
   }
 
-  function drawWaves() {
-    for (let i = waves.length - 1; i >= 0; i--) {
-      const w = waves[i];
-      w.r += 4.2;
-      w.alpha -= 0.016;
-      if (w.alpha <= 0) {
-        waves.splice(i, 1);
+  function drawPulses() {
+    for (let i = pulses.length - 1; i >= 0; i--) {
+      const p = pulses[i];
+      const a = nodes[p.from];
+      const b = nodes[p.to];
+      if (!a || !b) {
+        pulses.splice(i, 1);
         continue;
       }
-      ctx.strokeStyle = `rgba(96, 165, 250, ${w.alpha})`;
-      ctx.lineWidth = 1.6;
+
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      if (Math.sqrt(dx * dx + dy * dy) > linkDist * 1.45) {
+        pulses.splice(i, 1);
+        continue;
+      }
+
+      p.t += p.speed;
+      if (p.t >= 1) {
+        b.flare = 1;
+        if (p.hops < 2 && Math.random() < 0.42) {
+          const neighbors = getNeighbors(p.to).filter((idx) => idx !== p.from);
+          if (neighbors.length > 0) {
+            p.from = p.to;
+            p.to = neighbors[Math.floor(Math.random() * neighbors.length)];
+            p.t = 0;
+            p.color = nodes[p.from].color;
+            p.hops += 1;
+            continue;
+          }
+        }
+        pulses.splice(i, 1);
+        continue;
+      }
+
+      const headX = a.x + dx * p.t;
+      const headY = a.y + dy * p.t;
+      const tailT = Math.max(0, p.t - 0.26);
+      const tailX = a.x + dx * tailT;
+      const tailY = a.y + dy * tailT;
+
+      const trailGrad = ctx.createLinearGradient(tailX, tailY, headX, headY);
+      trailGrad.addColorStop(0, rgba(p.color, 0));
+      trailGrad.addColorStop(0.65, rgba(p.color, 0.72));
+      trailGrad.addColorStop(1, 'rgba(224, 242, 254, 0.98)');
+
       ctx.beginPath();
-      ctx.arc(w.cx, w.cy, w.r, 0, Math.PI * 2);
+      ctx.moveTo(tailX, tailY);
+      ctx.lineTo(headX, headY);
+      ctx.strokeStyle = trailGrad;
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      const glow = ctx.createRadialGradient(headX, headY, 0, headX, headY, 9);
+      glow.addColorStop(0, 'rgba(224, 242, 254, 0.95)');
+      glow.addColorStop(0.35, rgba(p.color, 0.55));
+      glow.addColorStop(1, rgba(p.color, 0));
+      ctx.beginPath();
+      ctx.arc(headX, headY, 9, 0, Math.PI * 2);
+      ctx.fillStyle = glow;
+      ctx.fill();
+    }
+  }
+
+  function drawRipples() {
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const r = ripples[i];
+      r.radius += 3.2;
+      r.alpha -= 0.022;
+      if (r.alpha <= 0) {
+        ripples.splice(i, 1);
+        continue;
+      }
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(96, 165, 250, ${r.alpha})`;
+      ctx.lineWidth = 1.5;
       ctx.stroke();
     }
   }
 
-  function renderFrame() {
+  function drawNodes() {
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      n.phase += n.phaseSpeed;
+      const breathe = 0.5 + 0.5 * Math.sin(n.phase);
+      n.flare = Math.max(0, n.flare - 0.025);
+
+      const glowRadius = n.radius * (n.isHub ? 5.2 : 4.0) + n.flare * 10;
+      const haloAlpha = (n.isHub ? 0.34 : 0.22) + breathe * 0.14 + n.flare * 0.42;
+
+      const glow = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, glowRadius);
+      glow.addColorStop(0, rgba(n.color, Math.min(0.95, haloAlpha)));
+      glow.addColorStop(0.45, rgba(n.color, Math.min(0.35, haloAlpha * 0.4)));
+      glow.addColorStop(1, rgba(n.color, 0));
+
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, glowRadius, 0, Math.PI * 2);
+      ctx.fillStyle = glow;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.radius + n.flare * 1.1, 0, Math.PI * 2);
+      ctx.fillStyle = n.flare > 0.35
+        ? `rgba(240, 249, 255, ${0.85 + n.flare * 0.15})`
+        : rgba(n.color, 0.72 + breathe * 0.26);
+      ctx.fill();
+    }
+  }
+
+  function updateNodes() {
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      n.x += n.vx;
+      n.y += n.vy;
+
+      if (pointer.active && pointer.x !== null && pointer.y !== null) {
+        const dx = pointer.x - n.x;
+        const dy = pointer.y - n.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist > 30 && dist < mouseDist) {
+          const pull = (1 - dist / mouseDist) * 0.015;
+          n.x += dx * pull;
+          n.y += dy * pull;
+        }
+      }
+
+      if (n.x < 0) {
+        n.x = 0;
+        n.vx = Math.abs(n.vx);
+      } else if (n.x > width) {
+        n.x = width;
+        n.vx = -Math.abs(n.vx);
+      }
+      if (n.y < 0) {
+        n.y = 0;
+        n.vy = Math.abs(n.vy);
+      } else if (n.y > height) {
+        n.y = height;
+        n.vy = -Math.abs(n.vy);
+      }
+    }
+  }
+
+  function renderFrame(timestamp) {
     ctx.clearRect(0, 0, width, height);
 
     if (!prefersReducedMotion) {
-      time += 0.014;
-      pointerSmooth.x += (pointerTarget.x - pointerSmooth.x) * 0.06;
-      pointerSmooth.y += (pointerTarget.y - pointerSmooth.y) * 0.06;
+      updateNodes();
+      if (timestamp - lastSpawnTime > (width < 640 ? 480 : 280)) {
+        spawnPulse();
+        lastSpawnTime = timestamp;
+      }
     }
 
-    const { cx, cy, baseR } = getOrbitAnchor();
-
-    drawStars();
-    drawOrbitAura(cx, cy, baseR);
-    drawOrbitalSystem(cx, cy, baseR);
-    drawWaves();
+    drawConnections();
+    drawRipples();
+    drawPulses();
+    drawNodes();
 
     if (!prefersReducedMotion && isVisible && !document.hidden) {
       rafId = window.requestAnimationFrame(renderFrame);
@@ -273,7 +371,7 @@
 
   function start() {
     if (prefersReducedMotion) {
-      renderFrame();
+      renderFrame(0);
       return;
     }
     if (rafId === null && isVisible && !document.hidden) {
@@ -290,22 +388,34 @@
 
   hero.addEventListener('mousemove', (e) => {
     const rect = hero.getBoundingClientRect();
-    pointerTarget.x = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
-    pointerTarget.y = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
-    pointerTarget.active = true;
+    pointer.x = e.clientX - rect.left;
+    pointer.y = e.clientY - rect.top;
+    pointer.active = true;
   }, { passive: true });
 
   hero.addEventListener('mouseleave', () => {
-    pointerTarget.x = 0;
-    pointerTarget.y = 0;
-    pointerTarget.active = false;
+    pointer.active = false;
   }, { passive: true });
 
   hero.addEventListener('click', (e) => {
     if (prefersReducedMotion) return;
     if (e.target.closest('a, button')) return;
-    const { cx, cy, baseR } = getOrbitAnchor();
-    waves.push({ cx, cy, r: baseR, alpha: 0.55 });
+    const rect = hero.getBoundingClientRect();
+    const cx = e.clientX - rect.left;
+    const cy = e.clientY - rect.top;
+
+    ripples.push({ x: cx, y: cy, radius: 8, alpha: 0.55 });
+    const nearest = nodes
+      .map((n, idx) => ({ idx, d: (n.x - cx) ** 2 + (n.y - cy) ** 2 }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 3);
+
+    for (const item of nearest) {
+      const neighbors = getNeighbors(item.idx);
+      if (neighbors.length > 0) {
+        spawnPulse(item.idx, neighbors[Math.floor(Math.random() * neighbors.length)]);
+      }
+    }
   });
 
   if ('IntersectionObserver' in window) {
@@ -327,10 +437,15 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       resize();
-      if (prefersReducedMotion) renderFrame();
+      if (prefersReducedMotion) renderFrame(0);
     }, 150);
   }, { passive: true });
 
   resize();
+  if (!prefersReducedMotion) {
+    for (let i = 0; i < (width < 640 ? 4 : 8); i++) {
+      spawnPulse();
+    }
+  }
   start();
 })();
